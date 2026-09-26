@@ -1,48 +1,104 @@
-from datetime import date
+"""Точка запуска сервиса управления плановыми работами."""
+from storage import load_works, save_works
+from utils import input_int
+from works import (
+    approve_work,
+    add_work,
+    change_status,
+    check_duration,
+    filter_works_by_status,
+    find_work,
+    get_work_status,
+    show_works,
+    sort_works_by_date,
+)
+
+DATA_FILE = "data/works.json"
 
 
-# Данные плановой работы
-work_name = "Плановое техническое обслуживание сервера"
-work_date = date(2026, 9, 20)
-work_duration = 3
-work_status = "Запланирована"
-is_approved = True
+def create_new_work(works: list[dict]) -> None:
+    """Пользовательский сценарий создания новой плановой работы."""
+    name = input("Название работы: ")
+    work_date = input("Дата выполнения (ДД.ММ.ГГГГ): ")
+    duration = input_int("Продолжительность (часов): ")
+    work = add_work(works, name, work_date, duration)
+    print(f"Работа создана: {work['name']} (id={work['id']})")
+    print(check_duration(duration))
 
 
-def get_work_status(status):
-    """Определяет текущий статус плановой работы."""
-    if status == "Запланирована":
-        return "Работа запланирована"
-    elif status == "Выполняется":
-        return "Работа выполняется"
-    elif status == "Завершена":
-        return "Работа завершена"
+def search_works(works: list[dict]) -> None:
+    """Пользовательский сценарий поиска работы по названию."""
+    query = input("Введите часть названия для поиска: ")
+    show_works(find_work(works, query))
+
+
+def filter_by_status_menu(works: list[dict]) -> None:
+    """Пользовательский сценарий фильтрации работ по статусу."""
+    status = input("Статус (Запланирована/Выполняется/Завершена): ")
+    show_works(filter_works_by_status(works, status))
+
+
+def change_status_menu(works: list[dict]) -> None:
+    """Пользовательский сценарий изменения статуса работы."""
+    work_id = input_int("Введите id работы: ")
+    new_status = input("Новый статус: ")
+    if change_status(works, work_id, new_status):
+        print(get_work_status(new_status))
     else:
-        return "Неизвестный статус"
+        print("Работа с таким id не найдена.")
 
 
-def check_approval(approved):
-    """Проверяет согласование плановой работы."""
-    if approved:
-        return "Работа согласована"
+def approve_work_menu(works: list[dict]) -> None:
+    """Пользовательский сценарий согласования работы."""
+    work_id = input_int("Введите id работы: ")
+    if approve_work(works, work_id):
+        print("Работа согласована.")
     else:
-        return "Работа не согласована"
+        print("Работа с таким id не найдена.")
 
 
-def check_duration(duration):
-    """Проверяет длительность плановой работы."""
-    if duration <= 0:
-        return "Ошибка: длительность должна быть больше 0 часов"
-    elif duration <= 4:
-        return "Продолжительность работы допустима"
-    else:
-        return "Работа длительная, требуется дополнительное согласование"
+def print_menu() -> None:
+    """Вывести главное меню приложения."""
+    print("\n=== Сервис управления плановыми работами ===")
+    print("1. Показать все работы")
+    print("2. Создать новую работу")
+    print("3. Найти работу по названию")
+    print("4. Отфильтровать работы по статусу")
+    print("5. Показать работы, отсортированные по дате")
+    print("6. Изменить статус работы")
+    print("7. Согласовать работу")
+    print("0. Выход")
 
 
-print("=== Сервис управления плановыми работами ===")
-print(f"Работа: {work_name}")
-print(f"Дата выполнения: {work_date}")
-print(f"Продолжительность: {work_duration} ч.")
-print(f"Статус: {get_work_status(work_status)}")
-print(f"Согласование: {check_approval(is_approved)}")
-print(f"Проверка длительности: {check_duration(work_duration)}")
+def main() -> None:
+    """Точка запуска приложения: загрузка данных и главное меню."""
+    works = load_works(DATA_FILE)
+
+    while True:
+        print_menu()
+        choice = input("Выберите действие: ")
+
+        if choice == "1":
+            show_works(works)
+        elif choice == "2":
+            create_new_work(works)
+        elif choice == "3":
+            search_works(works)
+        elif choice == "4":
+            filter_by_status_menu(works)
+        elif choice == "5":
+            show_works(sort_works_by_date(works))
+        elif choice == "6":
+            change_status_menu(works)
+        elif choice == "7":
+            approve_work_menu(works)
+        elif choice == "0":
+            save_works(DATA_FILE, works)
+            print("Данные сохранены. До свидания!")
+            break
+        else:
+            print("Неверный выбор, попробуйте снова.")
+
+
+if __name__ == "__main__":
+    main()
