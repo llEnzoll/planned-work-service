@@ -18,3 +18,8 @@ input, select, textarea { font: inherit; max-width: 100%; }
 .pagination { display: flex; flex-wrap: wrap; gap: .75rem; }
 table { border-collapse: collapse; }
 th, td { padding: .5rem .75rem; text-align: left; border-bottom: 1px solid #aebfb9; }
+.filters label, .work-form label { display: block; font-weight: 600; }
+.work-form { max-width: 32rem; display: grid; gap: .85rem; padding: 1.25rem; background: #fff; border-radius: .4rem; }
+.work-form p { margin: .25rem 0 0; color: #435b56; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.errorlist { margin: .25rem 0; padding-left: 1.25rem; color: #952a21; }

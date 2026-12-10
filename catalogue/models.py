@@ -8,7 +8,7 @@ from django.utils.text import slugify
 class WorkQuerySet(models.QuerySet):
     def active(self):
         return self.filter(
-            status__in=(Work.Status.PLANNED, Work.Status.IN_PROGRESS),
+            status__in=Work.active_statuses(),
         )
 
     def for_date(self, date):
@@ -47,6 +47,14 @@ class Work(models.Model):
                 name="work_positive_duration",
             ),
         ]
+
+    @classmethod
+    def active_statuses(cls):
+        return cls.Status.PLANNED, cls.Status.IN_PROGRESS
+
+    @property
+    def is_active(self):
+        return self.status in self.active_statuses()
 
     def __str__(self):
         return self.name

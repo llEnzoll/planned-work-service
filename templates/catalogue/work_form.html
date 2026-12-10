@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% if work %}Редактировать работу{% else %}Создать работу{% endif %}{% endblock %}
+{% block content %}
+  {% if work %}<h1>Редактировать работу</h1>{% else %}<h1>Создать работу</h1>{% endif %}
+  <form method="post" class="work-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div>
+        {{ field.label_tag }} {{ field }}
+        {% if field.help_text %}<p id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="actions">
+      <button>Сохранить</button>
+      {% if work %}<a href="{{ work.get_absolute_url }}">К работе</a>
+      {% else %}<a href="{% url 'works:list' %}">К списку работ</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}

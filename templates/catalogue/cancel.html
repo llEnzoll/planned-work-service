@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Отменить работу{% endblock %}
+{% block content %}
+  <h1>Отменить работу?</h1>
+  <p>{{ work.name }} · {{ work.date|date:"d.m.Y" }}</p>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button>Подтвердить отмену</button>
+    <a href="{{ work.get_absolute_url }}">К работе</a>
+  </form>
+{% endblock %}

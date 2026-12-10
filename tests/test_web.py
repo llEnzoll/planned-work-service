@@ -107,3 +107,15 @@ def test_cancelled_work_is_excluded_from_availability(client, imported_work):
 def test_admin_work_list(admin_client):
     response = admin_client.get(reverse("admin:catalogue_work_changelist"))
     assert response.status_code == 200
+
+
+def test_search_can_exclude_approval_comments(client, imported_work):
+    approval = imported_work.approval
+    approval.comment = "Согласовано руководителем"
+    approval.save(update_fields=["comment"])
+    params = {"q": "согласовано"}
+    url = reverse("works:list")
+    assert len(client.get(url, params).context["page"]) == 1
+    assert not list(client.get(url, {
+        **params, "name_only": "on",
+    }).context["page"])

@@ -8,5 +8,11 @@
     <dt>Статус</dt><dd>{{ work.get_status_display }}</dd>
   </dl>
   <a href="{% url 'works:approval' work.id %}">Согласование</a>
+  {% if work.is_active %}
+    <p class="actions">
+      <a href="{% url 'works:edit' work.pk %}">Редактировать</a>
+      <a href="{% url 'works:cancel' work.pk %}">Отменить работу</a>
+    </p>
+  {% endif %}
   <p><a href="{% url 'works:list' %}">К списку работ</a></p>
 {% endblock %}
