@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.http import Http404, HttpRequest, HttpResponse
-from django.utils.html import format_html, format_html_join
+from django.shortcuts import render
 
-from homepage.views import page
 from models import PlannedWork
 from storage import load_works
 from works import find_work_by_id, sort_works_by_date
@@ -20,28 +19,14 @@ def get_work(pk: int) -> PlannedWork:
 
 
 def work_list(request: HttpRequest) -> HttpResponse:
-    rows = format_html_join(
-        "", '<li><a href="/works/{}/">{}</a> · {}</li>',
-        ((w.id, w.name, w.date) for w in sort_works_by_date(read_works())),
-    )
-    content = format_html("<ul>{}</ul>", rows) if rows else "<p>Нет работ.</p>"
-    return page("Плановые работы", content)
+    return render(request, "catalogue/list.html", {
+        "works": sort_works_by_date(read_works()),
+    })
 
 
 def work_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    work = get_work(pk)
-    content = format_html(
-        '<p>{}</p><p>{} · {} ч. · {}</p>'
-        '<a href="/works/{}/approval/">Согласование</a>',
-        work.name, work.date, work.duration, work.status, work.id,
-    )
-    return page("Плановая работа", content)
+    return render(request, "catalogue/detail.html", {"work": get_work(pk)})
 
 
 def approval_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    work = get_work(pk)
-    content = format_html(
-        '<p>{}</p><p>{}</p><a href="/works/{}/">К работе</a>',
-        work.name, work.approval, work.id,
-    )
-    return page("Согласование работы", content)
+    return render(request, "catalogue/approval.html", {"work": get_work(pk)})

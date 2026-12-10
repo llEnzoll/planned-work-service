@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Согласование{% endblock %}
+{% block content %}
+  <h1>Согласование</h1>
+  <p>{{ work.name }}</p>
+  {% if work.approval.approved %}<p>Согласовано</p>{% else %}<p>Не согласовано</p>{% endif %}
+  <p>{{ work.approval.comment|default:"Комментария нет" }}</p>
+  <a href="{% url 'works:detail' work.id %}">К работе</a>
+{% endblock %}

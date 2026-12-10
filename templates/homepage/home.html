@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+  <img src="{% static 'calendar.png' %}" alt="" width="56" height="56">
+  <h1>Сервис плановых работ</h1>
+  <p>График технических работ, их статусы и согласования.</p>
+  <p><a class="button" href="{% url 'works:list' %}">Открыть список работ</a></p>
+{% endblock %}

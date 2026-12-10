@@ -1,0 +1,14 @@
+:root { font: 16px/1.55 system-ui, sans-serif; color: #172e2b; background: #edf4f1; }
+body { margin: 0; }
+nav { background: #153f39; color: #fff; padding: 1rem max(1rem, calc((100% - 58rem) / 2)); display: flex; gap: 1.25rem; flex-wrap: wrap; }
+nav a { color: inherit; }
+nav a[aria-current] { text-decoration-thickness: .16em; }
+main { max-width: 58rem; margin: 2rem auto; padding: 0 1rem 2rem; }
+a { color: #175a4f; }
+h1 { line-height: 1.2; overflow-wrap: anywhere; }
+.button, button { display: inline-block; padding: .5rem .85rem; border: 0; border-radius: .35rem; background: #175a4f; color: #fff; font: inherit; cursor: pointer; }
+.works { list-style: none; padding: 0; }
+.works li { background: #fff; padding: .85rem 1rem; margin-bottom: .5rem; border-radius: .4rem; overflow-wrap: anywhere; }
+.works span, .works small { display: block; }
+dt { font-weight: 600; }
+dd { margin: 0 0 .65rem; }

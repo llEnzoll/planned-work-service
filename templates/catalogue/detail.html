@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ work.name }}{% endblock %}
+{% block content %}
+  <h1>{{ work.name }}</h1>
+  <dl>
+    <dt>Дата</dt><dd>{{ work.date }}</dd>
+    <dt>Продолжительность</dt><dd>{{ work.duration }} ч.</dd>
+    <dt>Статус</dt><dd>{{ work.status }}</dd>
+  </dl>
+  <a href="{% url 'works:approval' work.id %}">Согласование</a>
+  <p><a href="{% url 'works:list' %}">К списку работ</a></p>
+{% endblock %}
