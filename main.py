@@ -1,14 +1,12 @@
-"""Точка запуска сервиса управления плановыми работами."""
+"""Точка запуска сервиса управления плановыми работами (объектная модель)."""
+from models import PlannedWork
 from storage import load_works, save_works
 from utils import input_int
 from works import (
-    approve_work,
     add_work,
-    change_status,
-    check_duration,
     filter_works_by_status,
     find_work,
-    get_work_status,
+    find_work_by_id,
     show_works,
     sort_works_by_date,
 )
@@ -16,45 +14,50 @@ from works import (
 DATA_FILE = "data/works.json"
 
 
-def create_new_work(works: list[dict]) -> None:
+def create_new_work(works: list[PlannedWork]) -> None:
     """Пользовательский сценарий создания новой плановой работы."""
     name = input("Название работы: ")
     work_date = input("Дата выполнения (ДД.ММ.ГГГГ): ")
     duration = input_int("Продолжительность (часов): ")
     work = add_work(works, name, work_date, duration)
-    print(f"Работа создана: {work['name']} (id={work['id']})")
-    print(check_duration(duration))
+    print(f"Работа создана: {work.name} (id={work.id})")
+    print(work.check_duration())
 
 
-def search_works(works: list[dict]) -> None:
+def search_works(works: list[PlannedWork]) -> None:
     """Пользовательский сценарий поиска работы по названию."""
     query = input("Введите часть названия для поиска: ")
     show_works(find_work(works, query))
 
 
-def filter_by_status_menu(works: list[dict]) -> None:
+def filter_by_status_menu(works: list[PlannedWork]) -> None:
     """Пользовательский сценарий фильтрации работ по статусу."""
     status = input("Статус (Запланирована/Выполняется/Завершена): ")
     show_works(filter_works_by_status(works, status))
 
 
-def change_status_menu(works: list[dict]) -> None:
+def change_status_menu(works: list[PlannedWork]) -> None:
     """Пользовательский сценарий изменения статуса работы."""
     work_id = input_int("Введите id работы: ")
-    new_status = input("Новый статус: ")
-    if change_status(works, work_id, new_status):
-        print(get_work_status(new_status))
-    else:
+    work = find_work_by_id(works, work_id)
+    if work is None:
         print("Работа с таким id не найдена.")
+        return
+    new_status = input("Новый статус: ")
+    work.change_status(new_status)
+    print(work.get_status_text())
 
 
-def approve_work_menu(works: list[dict]) -> None:
+def approve_work_menu(works: list[PlannedWork]) -> None:
     """Пользовательский сценарий согласования работы."""
     work_id = input_int("Введите id работы: ")
-    if approve_work(works, work_id):
-        print("Работа согласована.")
-    else:
+    work = find_work_by_id(works, work_id)
+    if work is None:
         print("Работа с таким id не найдена.")
+        return
+    comment = input("Комментарий согласующего (можно пусто): ")
+    work.approval.approve(comment)
+    print(f"Работа согласована: {work.approval}")
 
 
 def print_menu() -> None:
