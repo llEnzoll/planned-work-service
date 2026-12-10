@@ -23,10 +23,10 @@ def imported_work(db, legacy_database):
 def test_work_pages(client, imported_work):
     assert client.get(reverse("home")).status_code == 200
     assert client.get(reverse("works:list")).status_code == 200
-    assert client.get(reverse("works:detail", args=[1])).status_code == 200
+    assert client.get(imported_work.get_absolute_url()).status_code == 200
     url = reverse("works:approval", args=[1])
     assert client.get(url).status_code == 200
-    url = reverse("works:detail", args=[9999])
+    url = reverse("works:by_id", args=[9999])
     assert client.get(url).status_code == 404
 
 
@@ -74,7 +74,9 @@ def test_filter_and_pagination_preserve_search(client, imported_work):
             date=imported_work.date,
             duration=number + 1,
         )
-    filters = {"q": "планов", "status": "Запланирована", "sort": "duration"}
+    filters = {
+        "q": "планов", "status": Work.Status.PLANNED, "sort": "duration",
+    }
     response = client.get(reverse("works:list"), filters)
     assert list(response.context["page"])[0].duration == 6
     assert response.context["page"].paginator.count == 7
@@ -82,3 +84,26 @@ def test_filter_and_pagination_preserve_search(client, imported_work):
     assert len(client.get(
         reverse("works:list"), {**filters, "page": 2},
     ).context["page"]) == 2
+
+
+def test_slug_and_legacy_link(client, imported_work):
+    url = imported_work.get_absolute_url()
+    assert imported_work.slug
+    response = client.get(reverse("works:by_id", args=[imported_work.pk]))
+    assert response.status_code == 302
+    assert response.url == url
+    assert client.get(url).status_code == 200
+
+
+def test_cancelled_work_is_excluded_from_availability(client, imported_work):
+    imported_work.status = Work.Status.CANCELLED
+    imported_work.save(update_fields=["status"])
+    response = client.get(reverse("works:availability"), {
+        "date": imported_work.date.isoformat(),
+    })
+    assert not list(response.context["works"])
+
+
+def test_admin_work_list(admin_client):
+    response = admin_client.get(reverse("admin:catalogue_work_changelist"))
+    assert response.status_code == 200

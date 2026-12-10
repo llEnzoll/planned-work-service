@@ -9,6 +9,9 @@ from catalogue.models import Approval, Work
 from db.database import connect
 
 
+STATUS_CODES = {status.label: status for status in Work.Status}
+
+
 class Command(BaseCommand):
     help = "Перенос работ и согласований из базы SQLite ПР7."
 
@@ -37,7 +40,9 @@ class Command(BaseCommand):
                         "name": row["name"],
                         "date": date.fromisoformat(row["date"]),
                         "duration": row["duration"],
-                        "status": row["status"],
+                        "status": STATUS_CODES.get(
+                            row["status"], row["status"],
+                        ),
                     },
                 )
                 if created:

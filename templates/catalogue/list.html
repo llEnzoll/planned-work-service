@@ -4,8 +4,8 @@
   {% include "catalogue/filters.html" %}
   <ul class="works">
     {% for work in works %}
-      <li><a href="{% url 'works:detail' work.id %}">{{ work.name|truncatechars:90 }}</a>
-        <span>{{ work.date|date:"d.m.Y" }} · {{ work.status }}</span>
+      <li><a href="{{ work.get_absolute_url }}">{{ work.name|truncatechars:90 }}</a>
+        <span>{{ work.date|date:"d.m.Y" }} · {{ work.get_status_display }}</span>
         {% if work.approval.approved %}<small>Согласовано</small>{% endif %}
       </li>
     {% empty %}

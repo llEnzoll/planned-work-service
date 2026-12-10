@@ -5,5 +5,5 @@
   <p>{{ work.name }}</p>
   {% if work.approval.approved %}<p>Согласовано</p>{% else %}<p>Не согласовано</p>{% endif %}
   <p>{{ work.approval.comment|default:"Комментария нет" }}</p>
-  <a href="{% url 'works:detail' work.id %}">К работе</a>
+  <a href="{{ work.get_absolute_url }}">К работе</a>
 {% endblock %}

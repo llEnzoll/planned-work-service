@@ -1,13 +1,40 @@
+from uuid import uuid4
+
 from django.db import models
 from django.urls import reverse
+from django.utils.text import slugify
+
+
+class WorkQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(
+            status__in=(Work.Status.PLANNED, Work.Status.IN_PROGRESS),
+        )
+
+    def for_date(self, date):
+        return self.filter(date=date)
 
 
 class Work(models.Model):
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Запланирована"
+        IN_PROGRESS = "in_progress", "Выполняется"
+        COMPLETED = "completed", "Завершена"
+        CANCELLED = "cancelled", "Отменена"
+
+    objects = WorkQuerySet.as_manager()
+
     name = models.CharField("название", max_length=200)
     date = models.DateField("дата выполнения", db_index=True)
     duration = models.PositiveIntegerField("продолжительность, ч")
     status = models.CharField(
-        "статус", max_length=32, default="Запланирована",
+        "статус", max_length=32, choices=Status.choices,
+        default=Status.PLANNED,
+    )
+
+    slug = models.SlugField(
+        "адрес", max_length=100, unique=True, allow_unicode=True,
+        editable=False,
     )
 
     class Meta:
@@ -24,8 +51,14 @@ class Work(models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name, allow_unicode=True)[:65] or "work"
+            self.slug = f"{base}-{uuid4().hex}"
+        super().save(*args, **kwargs)
+
     def get_absolute_url(self):
-        return reverse("works:detail", args=[self.pk])
+        return reverse("works:detail", args=[self.slug])
 
 
 class Approval(models.Model):

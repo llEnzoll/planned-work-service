@@ -3,7 +3,7 @@
   <label>Дата <input name="date" type="date" value="{{ selected|date:'Y-m-d' }}"></label>
   <label>Статус
     <select name="status"><option value="">Все</option>
-      {% for item in statuses %}<option{% if status == item %} selected{% endif %}>{{ item }}</option>{% endfor %}
+      {% for code, label in statuses.items %}<option value="{{ code }}"{% if status == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </label>
   <label>Согласование

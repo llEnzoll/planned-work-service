@@ -5,7 +5,7 @@
   <dl>
     <dt>Дата</dt><dd>{{ work.date|date:"d.m.Y" }}</dd>
     <dt>Продолжительность</dt><dd>{{ work.duration }} ч.</dd>
-    <dt>Статус</dt><dd>{{ work.status }}</dd>
+    <dt>Статус</dt><dd>{{ work.get_status_display }}</dd>
   </dl>
   <a href="{% url 'works:approval' work.id %}">Согласование</a>
   <p><a href="{% url 'works:list' %}">К списку работ</a></p>
