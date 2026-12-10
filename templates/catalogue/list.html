@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>Плановые работы</h1>
+  {% include "catalogue/filters.html" %}
   <ul class="works">
     {% for work in works %}
       <li><a href="{% url 'works:detail' work.id %}">{{ work.name|truncatechars:90 }}</a>
-        <span>{{ work.date }} · {{ work.status }}</span>
-        {% if work.approved %}<small>Согласовано</small>{% endif %}
+        <span>{{ work.date|date:"d.m.Y" }} · {{ work.status }}</span>
+        {% if work.approval.approved %}<small>Согласовано</small>{% endif %}
       </li>
     {% empty %}
       <li>Нет работ.</li>
     {% endfor %}
   </ul>
+  {% include "catalogue/pagination.html" %}
 {% endblock %}

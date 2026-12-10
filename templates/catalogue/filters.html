@@ -1,0 +1,27 @@
+<form method="get" class="filters">
+  <label>Поиск <input name="q" value="{{ q }}" placeholder="Название или комментарий"></label>
+  <label>Дата <input name="date" type="date" value="{{ selected|date:'Y-m-d' }}"></label>
+  <label>Статус
+    <select name="status"><option value="">Все</option>
+      {% for item in statuses %}<option{% if status == item %} selected{% endif %}>{{ item }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Согласование
+    <select name="approved">
+      <option value="">Все</option>
+      <option value="yes"{% if approved == 'yes' %} selected{% endif %}>Согласовано</option>
+      <option value="no"{% if approved == 'no' %} selected{% endif %}>Не согласовано</option>
+    </select>
+  </label>
+  <label>Порядок
+    <select name="sort">
+      <option value="date">По дате</option>
+      <option value="late"{% if sort == 'late' %} selected{% endif %}>По дате, сначала поздние</option>
+      <option value="duration"{% if sort == 'duration' %} selected{% endif %}>По продолжительности</option>
+      <option value="name"{% if sort == 'name' %} selected{% endif %}>По названию</option>
+    </select>
+  </label>
+  <button>Применить</button>
+  <a href="{% url 'works:list' %}">Сбросить</a>
+</form>
+{% if date_error %}<p role="alert">{{ date_error }}</p>{% endif %}

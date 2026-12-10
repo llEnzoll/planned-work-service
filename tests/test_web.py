@@ -1,6 +1,8 @@
 import pytest
+from django.core.management import call_command
 from django.urls import reverse
 
+from catalogue.models import Work
 from db.database import SOURCE, connect
 from db.import_json import import_json
 
@@ -12,7 +14,13 @@ def legacy_database(settings, tmp_path):
     return settings.LEGACY_DATABASE
 
 
-def test_work_pages(client, legacy_database):
+@pytest.fixture
+def imported_work(db, legacy_database):
+    call_command("import_legacy", database=legacy_database)
+    return Work.objects.get(pk=1)
+
+
+def test_work_pages(client, imported_work):
     assert client.get(reverse("home")).status_code == 200
     assert client.get(reverse("works:list")).status_code == 200
     assert client.get(reverse("works:detail", args=[1])).status_code == 200
@@ -44,10 +52,33 @@ def test_sql_import_is_repeatable(legacy_database):
         ]
 
 
-def test_sql_summaries(client, legacy_database):
+def test_orm_summaries(client, imported_work):
     url = reverse("works:availability")
     assert len(client.get(url, {"date": "2026-09-20"}).context["works"]) == 1
     assert not client.get(url, {"date": "2026-09-21"}).context["works"]
     assert client.get(url, {"date": "bad"}).context["date_error"]
     response = client.get(reverse("works:statistics"))
     assert response.context["rows"][0]["hours"] == 3
+
+
+def test_orm_import_preserves_approval(imported_work, legacy_database):
+    call_command("import_legacy", database=legacy_database)
+    assert Work.objects.count() == 1
+    assert imported_work.approval.approved
+
+
+def test_filter_and_pagination_preserve_search(client, imported_work):
+    for number in range(6):
+        Work.objects.create(
+            name=f"Плановая работа {number}",
+            date=imported_work.date,
+            duration=number + 1,
+        )
+    filters = {"q": "планов", "status": "Запланирована", "sort": "duration"}
+    response = client.get(reverse("works:list"), filters)
+    assert list(response.context["page"])[0].duration == 6
+    assert response.context["page"].paginator.count == 7
+    assert b"sort=duration&amp;page=2" in response.content
+    assert len(client.get(
+        reverse("works:list"), {**filters, "page": 2},
+    ).context["page"]) == 2

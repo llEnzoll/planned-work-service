@@ -3,7 +3,7 @@
 {% block content %}
   <h1>{{ work.name }}</h1>
   <dl>
-    <dt>Дата</dt><dd>{{ work.date }}</dd>
+    <dt>Дата</dt><dd>{{ work.date|date:"d.m.Y" }}</dd>
     <dt>Продолжительность</dt><dd>{{ work.duration }} ч.</dd>
     <dt>Статус</dt><dd>{{ work.status }}</dd>
   </dl>

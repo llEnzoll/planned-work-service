@@ -1,7 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Статистика{% endblock %}
+{% block title %}Статистика  <h2>Дни с нагрузкой более четырёх часов</h2>
+  <ul>
+    {% for day in busy_days %}<li>{{ day.date|date:"d.m.Y" }} · {{ day.hours }} ч.</li>
+    {% empty %}<li>Таких дней нет.</li>{% endfor %}
+  </ul>
+{% endblock %}
 {% block content %}
   <h1>Статистика</h1>
+  <p>Всего работ: {{ totals.total }} · Часов: {{ totals.hours }}</p>
   <table>
     <thead><tr><th>Статус</th><th>Работ</th><th>Часов</th></tr></thead>
     <tbody>
@@ -12,4 +18,9 @@
       {% endfor %}
     </tbody>
   </table>
+  <h2>Дни с нагрузкой более четырёх часов</h2>
+  <ul>
+    {% for day in busy_days %}<li>{{ day.date|date:"d.m.Y" }} · {{ day.hours }} ч.</li>
+    {% empty %}<li>Таких дней нет.</li>{% endfor %}
+  </ul>
 {% endblock %}

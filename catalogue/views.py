@@ -1,19 +1,19 @@
-import sqlite3
 from datetime import date
 
-from django.conf import settings
-from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.core.paginator import Paginator
+from django.db.models import Count, Func, Q, Sum
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, render
 
-from db.database import connect
+from .models import Work
 
-WORKS_SQL = """
-    SELECT w.id, w.name, w.date, w.duration, s.name AS status,
-           a.approved, a.comment
-    FROM works w
-    JOIN statuses s ON s.id = w.status_id
-    LEFT JOIN approvals a ON a.work_id = w.id
-"""
+SORT_BY = {
+    "date": ("date", "pk"),
+    "late": ("-date", "pk"),
+    "duration": ("-duration", "date", "pk"),
+    "name": ("name", "pk"),
+}
+STATUSES = ("Запланирована", "Выполняется", "Завершена")
 
 
 def work_date(request: HttpRequest) -> tuple[date | None, str]:
@@ -26,52 +26,72 @@ def work_date(request: HttpRequest) -> tuple[date | None, str]:
         return None, "Введите дату в формате ГГГГ-ММ-ДД."
 
 
-def get_work(pk: int) -> sqlite3.Row:
-    with connect(settings.LEGACY_DATABASE) as connection:
-        work = connection.execute(
-            WORKS_SQL + " WHERE w.id = ?", (pk,),
-        ).fetchone()
-    if work is None:
-        raise Http404("Работа не найдена")
-    return work
-
-
 def work_list(request: HttpRequest) -> HttpResponse:
-    with connect(settings.LEGACY_DATABASE) as connection:
-        works = connection.execute(
-            WORKS_SQL + " ORDER BY w.date, w.id",
-        ).fetchall()
-    return render(request, "catalogue/list.html", {"works": works})
+    works = Work.objects.select_related("approval")
+    selected, error = work_date(request)
+    query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "")
+    approved = request.GET.get("approved", "")
+    sort = request.GET.get("sort", "date")
+    if query:
+        works = works.alias(
+            folded_name=Func("name", function="CASEFOLD"),
+            folded_comment=Func("approval__comment", function="CASEFOLD"),
+        ).filter(
+            Q(folded_name__contains=query.casefold())
+            | Q(folded_comment__contains=query.casefold()),
+        )
+    if selected:
+        works = works.filter(date=selected)
+    if status in STATUSES:
+        works = works.filter(status=status)
+    if approved == "yes":
+        works = works.filter(approval__approved=True)
+    if approved == "no":
+        works = works.exclude(approval__approved=True)
+    works = works.order_by(*SORT_BY.get(sort, SORT_BY["date"]))
+    page = Paginator(works, 5).get_page(request.GET.get("page"))
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    return render(request, "catalogue/list.html", {
+        "works": page, "page": page, "query_params": query_params.urlencode(),
+        "q": query, "selected": selected, "date_error": error,
+        "statuses": STATUSES, "status": status, "approved": approved,
+        "sort": sort,
+    })
 
 
 def work_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    return render(request, "catalogue/detail.html", {"work": get_work(pk)})
+    work = get_object_or_404(Work.objects.select_related("approval"), pk=pk)
+    return render(request, "catalogue/detail.html", {"work": work})
 
 
 def approval_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    return render(request, "catalogue/approval.html", {"work": get_work(pk)})
+    work = get_object_or_404(Work.objects.select_related("approval"), pk=pk)
+    return render(request, "catalogue/approval.html", {"work": work})
 
 
 def availability(request: HttpRequest) -> HttpResponse:
     selected, error = work_date(request)
-    works = []
+    works = Work.objects.none()
     if selected:
-        with connect(settings.LEGACY_DATABASE) as connection:
-            works = connection.execute(
-                WORKS_SQL + " WHERE w.date = ? AND s.name != ? ORDER BY w.id",
-                (selected.isoformat(), "Завершена"),
-            ).fetchall()
+        works = Work.objects.filter(date=selected).exclude(status="Завершена")
     return render(request, "catalogue/availability.html", {
         "selected": selected, "date_error": error, "works": works,
     })
 
 
 def statistics(request: HttpRequest) -> HttpResponse:
-    with connect(settings.LEGACY_DATABASE) as connection:
-        rows = connection.execute(
-            "SELECT s.name AS status, COUNT(w.id) AS total,"
-            " COALESCE(SUM(w.duration), 0) AS hours"
-            " FROM statuses s LEFT JOIN works w ON s.id = w.status_id"
-            " GROUP BY s.id ORDER BY s.name",
-        ).fetchall()
-    return render(request, "catalogue/statistics.html", {"rows": rows})
+    works = Work.objects.all()
+    rows = works.values("status").annotate(
+        total=Count("pk"), hours=Sum("duration"),
+    ).order_by("status")
+    totals = works.aggregate(
+        total=Count("pk"), hours=Sum("duration", default=0),
+    )
+    busy_days = works.values("date").annotate(
+        hours=Sum("duration"),
+    ).filter(hours__gt=4).order_by("date")
+    return render(request, "catalogue/statistics.html", {
+        "rows": rows, "totals": totals, "busy_days": busy_days,
+    })
