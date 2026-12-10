@@ -5,7 +5,7 @@
     {% for work in works %}
       <li><a href="{% url 'works:detail' work.id %}">{{ work.name|truncatechars:90 }}</a>
         <span>{{ work.date }} · {{ work.status }}</span>
-        {% if work.approval.approved %}<small>Согласовано</small>{% endif %}
+        {% if work.approved %}<small>Согласовано</small>{% endif %}
       </li>
     {% empty %}
       <li>Нет работ.</li>

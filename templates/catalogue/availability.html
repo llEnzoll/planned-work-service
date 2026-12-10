@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Свободные даты{% endblock %}
+{% block content %}
+  <h1>Свободные даты</h1>
+  <form method="get">
+    <label for="work-date">Дата</label>
+    <input id="work-date" type="date" name="date" required value="{{ selected|date:'Y-m-d' }}">
+    <button>Проверить</button>
+  </form>
+  {% if date_error %}<p role="alert">{{ date_error }}</p>{% endif %}
+  {% if selected %}
+    <h2>{{ selected|date:"d.m.Y" }}</h2>
+    <ul class="works">
+      {% for work in works %}
+        <li><a href="{% url 'works:detail' work.id %}">{{ work.name }}</a></li>
+      {% empty %}
+        <li>Активных работ на эту дату нет.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

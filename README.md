@@ -194,3 +194,12 @@ git push
 Общая разметка и навигация находятся в `templates/base.html` и
 `templates/includes/navigation.html`. Оформление, изображение и подсветка
 активной ссылки подключаются из `static/`.
+
+## SQLite (ПР7)
+
+Перед запуском веб-версии выполните `python -m db.import_json`.
+Команда создаёт `data/planned_work.sqlite` по схеме `sql/schema.sql`
+и переносит работы и согласования из JSON. Повторный запуск сохраняет
+существующие записи. Проверить SQL-примеры можно командой
+`sqlite3 -header -column data/planned_work.sqlite < sql/queries.sql`.
+Списки, проверка свободных дат и статистика используют SQLite.

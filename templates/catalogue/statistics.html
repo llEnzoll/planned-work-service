@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Статистика{% endblock %}
+{% block content %}
+  <h1>Статистика</h1>
+  <table>
+    <thead><tr><th>Статус</th><th>Работ</th><th>Часов</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+        <tr><td>{{ row.status }}</td><td>{{ row.total }}</td><td>{{ row.hours }}</td></tr>
+      {% empty %}
+        <tr><td colspan="3">Данных пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
