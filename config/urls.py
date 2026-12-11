@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.HomeView.as_view(), name="home"),
     path("works/", include("catalogue.urls")),
+    path("accounts/", include("users.urls")),
 ]
 
 handler404 = "homepage.views.not_found"

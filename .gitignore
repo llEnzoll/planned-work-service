@@ -23,3 +23,5 @@ env/
 # Local databases
 /db.sqlite3*
 /data/*.sqlite*
+
+/sent_emails/

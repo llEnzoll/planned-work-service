@@ -49,6 +49,10 @@ class WorkForm(forms.ModelForm):
         }
         help_texts = {"name": "Укажите название работы или её объект."}
 
+    def __init__(self, *args, owner, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.owner = owner
+
     def clean_date(self):
         day = self.cleaned_data["date"]
         if day < localdate():
@@ -60,7 +64,9 @@ class WorkForm(forms.ModelForm):
         name = data.get("name")
         day = data.get("date")
         if name and day:
-            clashes = Work.objects.active().for_date(day).alias(
+            clashes = Work.objects.active().for_date(day).filter(
+                owner=self.owner,
+            ).alias(
                 folded_name=Func("name", function="CASEFOLD"),
             ).filter(folded_name=name.casefold())
             if self.instance.pk:

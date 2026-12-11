@@ -1,6 +1,8 @@
 from datetime import date
 from urllib.parse import urlencode
 
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import Count, Func, Q, Sum
 from django.http import HttpRequest, HttpResponse
@@ -25,14 +27,20 @@ def work_date(request: HttpRequest) -> tuple[date | None, str]:
         return None, "Введите дату в формате ГГГГ-ММ-ДД."
 
 
-class WorkListView(DataMixin, ListView):
+class OwnedWorkMixin(LoginRequiredMixin):
     model = Work
+
+    def get_queryset(self):
+        return super().get_queryset().filter(owner=self.request.user)
+
+
+class WorkListView(OwnedWorkMixin, DataMixin, ListView):
     template_name = "catalogue/list.html"
     context_object_name = "works"
     page_title = "Плановые работы"
 
     def get_queryset(self):
-        works = Work.objects.select_related("approval")
+        works = super().get_queryset().select_related("approval")
         self.filter_form = WorkFilterForm(self.request.GET or None)
         if self.filter_form.is_bound:
             self.filter_form.is_valid()
@@ -77,7 +85,7 @@ class WorkListView(DataMixin, ListView):
         return context
 
 
-class WorkDetailView(DataMixin, DetailView):
+class WorkDetailView(OwnedWorkMixin, DataMixin, DetailView):
     queryset = Work.objects.select_related("approval")
     template_name = "catalogue/detail.html"
     context_object_name = "work"
@@ -94,17 +102,18 @@ class ApprovalDetailView(WorkDetailView):
         return self.page_title
 
 
+@login_required
 def work_detail_by_id(request: HttpRequest, pk: int) -> HttpResponse:
-    return redirect(get_object_or_404(Work, pk=pk))
+    return redirect(get_object_or_404(Work, pk=pk, owner=request.user))
 
 
 def availability(request: HttpRequest) -> HttpResponse:
     selected, error = work_date(request)
-    works = Work.objects.none()
+    work_count = 0
     if selected:
-        works = Work.objects.active().for_date(selected)
+        work_count = Work.objects.active().for_date(selected).count()
     return render(request, "catalogue/availability.html", {
-        "selected": selected, "date_error": error, "works": works,
+        "selected": selected, "date_error": error, "work_count": work_count,
     })
 
 
@@ -116,13 +125,17 @@ def statistics(request: HttpRequest) -> HttpResponse:
     totals = works.aggregate(
         total=Count("pk"), hours=Sum("duration", default=0),
     )
-    busy_days = works.active().values("date").annotate(
-        hours=Sum("duration"),
-    ).filter(hours__gt=4).order_by("date")
+    show_workload = request.user.has_perm("catalogue.view_workload")
+    busy_days = ()
+    if show_workload:
+        busy_days = works.active().values("date").annotate(
+            hours=Sum("duration"),
+        ).filter(hours__gt=4).order_by("date")
     for row in rows:
         row["status"] = STATUSES.get(row["status"], row["status"])
     return render(request, "catalogue/statistics.html", {
         "rows": rows, "totals": totals, "busy_days": busy_days,
+        "show_workload": show_workload,
     })
 
 
@@ -136,30 +149,31 @@ class WorkFormMixin(DataMixin):
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
 
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "owner": self.request.user}
+
     def form_valid(self, form):
         response = super().form_valid(form)
         Approval.objects.get_or_create(work=self.object)
         return response
 
 
-class WorkCreateView(WorkFormMixin, CreateView):
+class WorkCreateView(LoginRequiredMixin, WorkFormMixin, CreateView):
     page_title = "Создать работу"
 
     def form_valid(self, form):
-        if self.request.user.is_authenticated:
-            form.instance.owner = self.request.user
+        form.instance.owner = self.request.user
         return super().form_valid(form)
 
 
-class WorkUpdateView(WorkFormMixin, UpdateView):
+class WorkUpdateView(OwnedWorkMixin, WorkFormMixin, UpdateView):
     page_title = "Редактировать работу"
 
     def get_queryset(self):
-        return Work.objects.active()
+        return super().get_queryset().active()
 
 
-class WorkCancelView(DataMixin, DetailView):
-    model = Work
+class WorkCancelView(OwnedWorkMixin, DataMixin, DetailView):
     template_name = "catalogue/cancel.html"
     context_object_name = "work"
     page_title = "Отменить работу"

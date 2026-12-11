@@ -45,6 +45,9 @@ class Work(models.Model):
 
     class Meta:
         ordering = ["date", "pk"]
+        permissions = [
+            ("view_workload", "Может просматривать подробную загрузку"),
+        ]
         verbose_name = "плановая работа"
         verbose_name_plural = "плановые работы"
         constraints = [

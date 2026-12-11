@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ page_title }}</h1>
+  {% if request.resolver_match.url_name == "profile" %}
+    <p>Логин: <strong>{{ user.username }}</strong></p>
+  {% endif %}
+  {% if validlink == False %}
+    <p>Ссылка для сброса пароля истекла или уже использована.</p>
+    <a href="{% url 'users:password_reset' %}">Запросить новую ссылку</a>
+  {% else %}
+    <form method="post" class="work-form">
+      {% csrf_token %}
+      {{ form }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <div><button>{{ submit }}</button></div>
+    </form>
+  {% endif %}
+  {% if request.resolver_match.url_name == "login" %}
+    <p><a href="{% url 'users:password_reset' %}">Забыли пароль?</a></p>
+  {% elif request.resolver_match.url_name == "profile" %}
+    <p><a href="{% url 'users:password_change' %}">Изменить пароль</a></p>
+  {% endif %}
+{% endblock %}

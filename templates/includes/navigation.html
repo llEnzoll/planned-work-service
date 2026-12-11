@@ -3,4 +3,13 @@
   <a href="{% url 'works:list' %}">Работы</a>
   <a href="{% url 'works:availability' %}">Свободные даты</a>
   <a href="{% url 'works:statistics' %}">Статистика</a>
+  {% if user.is_authenticated %}
+    <a href="{% url 'users:profile' %}">{{ user }}</a>
+    <form method="post" action="{% url 'users:logout' %}">
+      {% csrf_token %}<button type="submit">Выйти</button>
+    </form>
+  {% else %}
+    <a href="{% url 'users:login' %}">Войти</a>
+    <a href="{% url 'users:register' %}">Регистрация</a>
+  {% endif %}
 </nav>

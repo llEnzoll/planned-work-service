@@ -9,7 +9,8 @@ from catalogue.models import Work
 
 
 @pytest.mark.django_db
-def test_work_form_create_edit_cancel_and_reuse_date(client):
+def test_work_form_create_edit_cancel_and_reuse_date(authenticated_client):
+    client = authenticated_client
     create = reverse("works:create")
     today = localdate()
     data = {"name": "Проверка сервера", "date": today, "duration": 3}
@@ -42,7 +43,8 @@ def test_work_form_create_edit_cancel_and_reuse_date(client):
 
 
 @pytest.mark.django_db
-def test_forms_reject_invalid_values_and_enforce_csrf(client):
+def test_forms_reject_invalid_values_and_enforce_csrf(authenticated_client):
+    client = authenticated_client
     response = client.get(reverse("works:list"), {
         "date": "invalid", "status": "invalid", "sort": "invalid",
     })

@@ -10,6 +10,9 @@
 </head>
 <body>
   {% include "includes/navigation.html" %}
-  <main>{% block content %}{% endblock %}</main>
+  <main>
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

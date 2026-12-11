@@ -10,11 +10,13 @@ class ApprovalInline(admin.StackedInline):
 
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin):
-    list_display = ("name", "date", "duration", "status", "is_approved")
+    list_display = (
+        "name", "date", "status", "owner", "duration", "is_approved",
+    )
     list_filter = ("status", "date", "approval__approved")
-    search_fields = ("name", "approval__comment")
+    search_fields = ("name", "approval__comment", "owner__username")
     ordering = ("-date", "pk")
-    list_select_related = ("approval",)
+    list_select_related = ("approval", "owner")
     inlines = [ApprovalInline]
 
     @admin.display(boolean=True, description="Согласовано")

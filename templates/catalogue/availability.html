@@ -10,12 +10,10 @@
   {% if date_error %}<p role="alert">{{ date_error }}</p>{% endif %}
   {% if selected %}
     <h2>{{ selected|date:"d.m.Y" }}</h2>
-    <ul class="works">
-      {% for work in works %}
-        <li><a href="{{ work.get_absolute_url }}">{{ work.name }}</a></li>
-      {% empty %}
-        <li>Активных работ на эту дату нет.</li>
-      {% endfor %}
-    </ul>
+    {% if work_count %}
+      <p>Активных работ на эту дату: {{ work_count }}.</p>
+    {% else %}
+      <p>Активных работ на эту дату нет.</p>
+    {% endif %}
   {% endif %}
 {% endblock %}

@@ -15,12 +15,16 @@ def legacy_database(settings, tmp_path):
 
 
 @pytest.fixture
-def imported_work(db, legacy_database):
+def imported_work(owner, legacy_database):
     call_command("import_legacy", database=legacy_database)
-    return Work.objects.get(pk=1)
+    work = Work.objects.get(pk=1)
+    work.owner = owner
+    work.save(update_fields=["owner"])
+    return work
 
 
-def test_work_pages(client, imported_work):
+def test_work_pages(authenticated_client, imported_work):
+    client = authenticated_client
     assert client.get(reverse("home")).status_code == 200
     assert client.get(reverse("works:list")).status_code == 200
     assert client.get(imported_work.get_absolute_url()).status_code == 200
@@ -54,8 +58,8 @@ def test_sql_import_is_repeatable(legacy_database):
 
 def test_orm_summaries(client, imported_work):
     url = reverse("works:availability")
-    assert len(client.get(url, {"date": "2026-09-20"}).context["works"]) == 1
-    assert not client.get(url, {"date": "2026-09-21"}).context["works"]
+    assert client.get(url, {"date": "2026-09-20"}).context["work_count"] == 1
+    assert not client.get(url, {"date": "2026-09-21"}).context["work_count"]
     assert client.get(url, {"date": "bad"}).context["date_error"]
     response = client.get(reverse("works:statistics"))
     assert response.context["rows"][0]["hours"] == 3
@@ -67,11 +71,14 @@ def test_orm_import_preserves_approval(imported_work, legacy_database):
     assert imported_work.approval.approved
 
 
-def test_filter_and_pagination_preserve_search(client, imported_work):
+def test_filter_and_pagination_preserve_search(
+    authenticated_client, imported_work,
+):
+    client = authenticated_client
     for number in range(6):
         Work.objects.create(
             name=f"Плановая работа {number}",
-            date=imported_work.date,
+            date=imported_work.date, owner=imported_work.owner,
             duration=number + 1,
         )
     filters = {
@@ -86,7 +93,8 @@ def test_filter_and_pagination_preserve_search(client, imported_work):
     ).context["page_obj"]) == 2
 
 
-def test_slug_and_legacy_link(client, imported_work):
+def test_slug_and_legacy_link(authenticated_client, imported_work):
+    client = authenticated_client
     url = imported_work.get_absolute_url()
     assert imported_work.slug
     response = client.get(reverse("works:by_id", args=[imported_work.pk]))
@@ -101,7 +109,7 @@ def test_cancelled_work_is_excluded_from_availability(client, imported_work):
     response = client.get(reverse("works:availability"), {
         "date": imported_work.date.isoformat(),
     })
-    assert not list(response.context["works"])
+    assert response.context["work_count"] == 0
 
 
 def test_admin_work_list(admin_client):
@@ -109,7 +117,10 @@ def test_admin_work_list(admin_client):
     assert response.status_code == 200
 
 
-def test_search_can_exclude_approval_comments(client, imported_work):
+def test_search_can_exclude_approval_comments(
+    authenticated_client, imported_work,
+):
+    client = authenticated_client
     approval = imported_work.approval
     approval.comment = "Согласовано руководителем"
     approval.save(update_fields=["comment"])
