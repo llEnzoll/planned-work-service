@@ -13,5 +13,9 @@
       <a href="{% url 'works:cancel' work.pk %}">Отменить работу</a>
     </p>
   {% endif %}
-  <p><a href="{% url 'works:list' %}">К списку работ</a></p>
+  {% if work.is_active %}
+    <p><a href="{% url 'works:list' %}">К активным работам</a></p>
+  {% else %}
+    <p><a href="{% url 'works:history' %}">К истории работ</a></p>
+  {% endif %}
 {% endblock %}

@@ -4,6 +4,7 @@
   <a href="{% url 'works:availability' %}">Свободные даты</a>
   <a href="{% url 'works:statistics' %}">Статистика</a>
   {% if user.is_authenticated %}
+    <a href="{% url 'works:history' %}">История работ</a>
     <a href="{% url 'users:profile' %}">{{ user }}</a>
     <form method="post" action="{% url 'users:logout' %}">
       {% csrf_token %}<button type="submit">Выйти</button>

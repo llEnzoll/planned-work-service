@@ -4,5 +4,5 @@
     <div>{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
   {% endfor %}
   <button>Применить</button>
-  <a href="{% url 'works:list' %}">Сбросить</a>
+  <a href="{% url list_url_name %}">Сбросить</a>
 </form>

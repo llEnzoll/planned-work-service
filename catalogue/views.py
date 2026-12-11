@@ -37,11 +37,22 @@ class OwnedWorkMixin(LoginRequiredMixin):
 class WorkListView(OwnedWorkMixin, DataMixin, ListView):
     template_name = "catalogue/list.html"
     context_object_name = "works"
-    page_title = "Плановые работы"
+    page_title = "Активные работы"
+    is_history = False
 
     def get_queryset(self):
         works = super().get_queryset().select_related("approval")
-        self.filter_form = WorkFilterForm(self.request.GET or None)
+        statuses = [
+            (code, label) for code, label in Work.Status.choices
+            if (code in Work.active_statuses()) != self.is_history
+        ]
+        self.filter_form = WorkFilterForm(
+            self.request.GET or None, statuses=statuses,
+        )
+        if self.is_history:
+            works = works.exclude(status__in=Work.active_statuses())
+        else:
+            works = works.active()
         if self.filter_form.is_bound:
             self.filter_form.is_valid()
         self.filters = getattr(self.filter_form, "cleaned_data", {})
@@ -79,6 +90,10 @@ class WorkListView(OwnedWorkMixin, DataMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["form"] = self.filter_form
+        context["is_history"] = self.is_history
+        context["list_url_name"] = (
+            "works:history" if self.is_history else "works:list"
+        )
         context["query_params"] = urlencode({
             key: value for key, value in self.filters.items() if value
         })

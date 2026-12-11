@@ -5,6 +5,13 @@ from . import views
 app_name = "works"
 urlpatterns = [
     path("", views.WorkListView.as_view(), name="list"),
+    path(
+        "history/",
+        views.WorkListView.as_view(
+            page_title="История работ", is_history=True,
+        ),
+        name="history",
+    ),
     path("availability/", views.availability, name="availability"),
     path("statistics/", views.statistics, name="statistics"),
     path("new/", views.WorkCreateView.as_view(), name="create"),

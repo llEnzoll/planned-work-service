@@ -22,8 +22,7 @@ class WorkFilterForm(forms.Form):
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
     status = forms.ChoiceField(
-        label="Статус", choices=[("", "Все"), *Work.Status.choices],
-        required=False,
+        label="Статус", required=False,
     )
     approved = forms.ChoiceField(
         label="Согласование", required=False,
@@ -35,6 +34,10 @@ class WorkFilterForm(forms.Form):
         label="Порядок", required=False, initial="date",
         choices=[(key, item[0]) for key, item in SORT_OPTIONS.items()],
     )
+
+    def __init__(self, *args, statuses=Work.Status.choices, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Все"), *statuses]
 
 
 class WorkForm(forms.ModelForm):

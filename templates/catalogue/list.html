@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Плановые работы</h1>
-  <p><a class="button" href="{% url 'works:create' %}">Создать работу</a></p>
+  <h1>{{ page_title }}</h1>
+  {% if not is_history %}
+    <p><a class="button" href="{% url 'works:create' %}">Создать работу</a></p>
+  {% endif %}
   {% include "catalogue/filters.html" %}
   <ul class="works">
     {% for work in works %}
@@ -10,7 +12,7 @@
         {% if work.approval.approved %}<small>Согласовано</small>{% endif %}
       </li>
     {% empty %}
-      <li>Нет работ.</li>
+      <li>{% if is_history %}В истории нет работ по этим фильтрам.{% else %}Нет активных работ по этим фильтрам.{% endif %}</li>
     {% endfor %}
   </ul>
   {% include "catalogue/pagination.html" %}
