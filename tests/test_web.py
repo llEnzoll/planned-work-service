@@ -78,12 +78,12 @@ def test_filter_and_pagination_preserve_search(client, imported_work):
         "q": "планов", "status": Work.Status.PLANNED, "sort": "duration",
     }
     response = client.get(reverse("works:list"), filters)
-    assert list(response.context["page"])[0].duration == 6
-    assert response.context["page"].paginator.count == 7
+    assert list(response.context["page_obj"])[0].duration == 6
+    assert response.context["page_obj"].paginator.count == 7
     assert b"sort=duration&amp;page=2" in response.content
     assert len(client.get(
         reverse("works:list"), {**filters, "page": 2},
-    ).context["page"]) == 2
+    ).context["page_obj"]) == 2
 
 
 def test_slug_and_legacy_link(client, imported_work):
@@ -115,7 +115,22 @@ def test_search_can_exclude_approval_comments(client, imported_work):
     approval.save(update_fields=["comment"])
     params = {"q": "согласовано"}
     url = reverse("works:list")
-    assert len(client.get(url, params).context["page"]) == 1
+    assert len(client.get(url, params).context["page_obj"]) == 1
     assert not list(client.get(url, {
         **params, "name_only": "on",
-    }).context["page"])
+    }).context["page_obj"])
+
+
+def test_primary_pages_use_generic_views():
+    from django.urls import resolve
+    from django.views import generic
+
+    cases = (
+        ("/", generic.TemplateView),
+        ("/works/", generic.ListView),
+        ("/works/card/sample/", generic.DetailView),
+        ("/works/new/", generic.CreateView),
+        ("/works/1/edit/", generic.UpdateView),
+    )
+    for path, base in cases:
+        assert issubclass(resolve(path).func.view_class, base)

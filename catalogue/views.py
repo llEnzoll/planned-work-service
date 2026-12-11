@@ -1,12 +1,13 @@
 from datetime import date
 from urllib.parse import urlencode
 
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Func, Q, Sum
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
+
+from config.mixins import DataMixin
 
 from .forms import SORT_OPTIONS, WorkFilterForm, WorkForm
 from .models import Approval, Work
@@ -24,60 +25,77 @@ def work_date(request: HttpRequest) -> tuple[date | None, str]:
         return None, "Введите дату в формате ГГГГ-ММ-ДД."
 
 
-def work_list(request: HttpRequest) -> HttpResponse:
-    works = Work.objects.select_related("approval")
-    form = WorkFilterForm(request.GET or None)
-    if form.is_bound:
-        form.is_valid()
-    filters = getattr(form, "cleaned_data", {})
-    selected = filters.get("date")
-    query = filters.get("q")
-    status = filters.get("status")
-    approved = filters.get("approved")
-    sort = filters.get("sort") or "date"
-    if query:
-        term = query.casefold()
-        works = works.alias(folded_name=Func("name", function="CASEFOLD"))
-        if filters.get("name_only"):
-            works = works.filter(folded_name__contains=term)
-        else:
-            works = works.alias(
-                folded_comment=Func("approval__comment", function="CASEFOLD"),
-            ).filter(
-                Q(folded_name__contains=term)
-                | Q(folded_comment__contains=term),
-            )
-    if selected:
-        works = works.for_date(selected)
-    if status:
-        works = works.filter(status=status)
-    if approved == "yes":
-        works = works.filter(approval__approved=True)
-    if approved == "no":
-        works = works.exclude(approval__approved=True)
-    works = works.order_by(*SORT_OPTIONS[sort][1])
-    page = Paginator(works, 5).get_page(request.GET.get("page"))
-    query_params = {key: value for key, value in filters.items() if value}
-    return render(request, "catalogue/list.html", {
-        "works": page, "page": page, "query_params": urlencode(query_params),
-        "form": form,
-    })
+class WorkListView(DataMixin, ListView):
+    model = Work
+    template_name = "catalogue/list.html"
+    context_object_name = "works"
+    page_title = "Плановые работы"
+
+    def get_queryset(self):
+        works = Work.objects.select_related("approval")
+        self.filter_form = WorkFilterForm(self.request.GET or None)
+        if self.filter_form.is_bound:
+            self.filter_form.is_valid()
+        self.filters = getattr(self.filter_form, "cleaned_data", {})
+        filters = self.filters
+        selected = filters.get("date")
+        query = filters.get("q")
+        status = filters.get("status")
+        approved = filters.get("approved")
+        sort = filters.get("sort") or "date"
+        if query:
+            term = query.casefold()
+            works = works.alias(folded_name=Func("name", function="CASEFOLD"))
+            if filters.get("name_only"):
+                works = works.filter(folded_name__contains=term)
+            else:
+                works = works.alias(
+                    folded_comment=Func(
+                        "approval__comment", function="CASEFOLD",
+                    ),
+                ).filter(
+                    Q(folded_name__contains=term)
+                    | Q(folded_comment__contains=term),
+                )
+        if selected:
+            works = works.for_date(selected)
+        if status:
+            works = works.filter(status=status)
+        if approved == "yes":
+            works = works.filter(approval__approved=True)
+        if approved == "no":
+            works = works.exclude(approval__approved=True)
+        works = works.order_by(*SORT_OPTIONS[sort][1])
+        return works
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = self.filter_form
+        context["query_params"] = urlencode({
+            key: value for key, value in self.filters.items() if value
+        })
+        return context
 
 
-def work_detail(request: HttpRequest, slug: str) -> HttpResponse:
-    work = get_object_or_404(
-        Work.objects.select_related("approval"), slug=slug,
-    )
-    return render(request, "catalogue/detail.html", {"work": work})
+class WorkDetailView(DataMixin, DetailView):
+    queryset = Work.objects.select_related("approval")
+    template_name = "catalogue/detail.html"
+    context_object_name = "work"
+
+    def get_page_title(self):
+        return self.object.name
+
+
+class ApprovalDetailView(WorkDetailView):
+    template_name = "catalogue/approval.html"
+    page_title = "Согласование"
+
+    def get_page_title(self):
+        return self.page_title
 
 
 def work_detail_by_id(request: HttpRequest, pk: int) -> HttpResponse:
     return redirect(get_object_or_404(Work, pk=pk))
-
-
-def approval_detail(request: HttpRequest, pk: int) -> HttpResponse:
-    work = get_object_or_404(Work.objects.select_related("approval"), pk=pk)
-    return render(request, "catalogue/approval.html", {"work": work})
 
 
 def availability(request: HttpRequest) -> HttpResponse:
@@ -108,39 +126,53 @@ def statistics(request: HttpRequest) -> HttpResponse:
     })
 
 
-def editable_work(pk: int | None) -> Work | None:
-    if pk is None:
-        return None
-    return get_object_or_404(Work.objects.active(), pk=pk)
+class WorkFormMixin(DataMixin):
+    form_class = WorkForm
+    template_name = "catalogue/work_form.html"
+    context_object_name = "work"
+    http_method_names = ["get", "head", "post", "options"]
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        Approval.objects.get_or_create(work=self.object)
+        return response
 
 
-@require_http_methods(["GET", "POST"])
-def work_form(request: HttpRequest, pk: int | None = None) -> HttpResponse:
-    if request.method == "POST":
-        # SQLite начинает запись до проверки занятости.
-        with transaction.atomic():
-            work = editable_work(pk)
-            form = WorkForm(request.POST, instance=work)
-            if form.is_valid():
-                saved = form.save()
-                Approval.objects.get_or_create(work=saved)
-                return redirect(saved)
-    else:
-        work = editable_work(pk)
-        form = WorkForm(instance=work)
-    return render(request, "catalogue/work_form.html", {
-        "form": form, "work": work,
-    })
+class WorkCreateView(WorkFormMixin, CreateView):
+    page_title = "Создать работу"
+
+    def form_valid(self, form):
+        if self.request.user.is_authenticated:
+            form.instance.owner = self.request.user
+        return super().form_valid(form)
 
 
-@require_http_methods(["GET", "POST"])
-def cancel_work(request: HttpRequest, pk: int) -> HttpResponse:
-    work = get_object_or_404(Work, pk=pk)
-    if request.method == "POST":
-        Work.objects.active().filter(pk=pk).update(
+class WorkUpdateView(WorkFormMixin, UpdateView):
+    page_title = "Редактировать работу"
+
+    def get_queryset(self):
+        return Work.objects.active()
+
+
+class WorkCancelView(DataMixin, DetailView):
+    model = Work
+    template_name = "catalogue/cancel.html"
+    context_object_name = "work"
+    page_title = "Отменить работу"
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if not self.object.is_active:
+            return redirect(self.object)
+        return self.render_to_response(self.get_context_data())
+
+    def post(self, request, *args, **kwargs):
+        work = self.get_object()
+        self.get_queryset().active().filter(pk=work.pk).update(
             status=Work.Status.CANCELLED,
         )
         return redirect(work)
-    if not work.is_active:
-        return redirect(work)
-    return render(request, "catalogue/cancel.html", {"work": work})

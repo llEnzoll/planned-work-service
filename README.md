@@ -117,3 +117,10 @@ python manage.py makemigrations --check --dry-run
 python -m pytest -v
 python -m flake8
 ```
+
+## Классовые представления (ПР13)
+
+Главная страница, список и карточки используют `TemplateView`,
+`ListView` и `DetailView`. Формы создания и редактирования используют
+`CreateView` и `UpdateView`. `DataMixin` задаёт заголовки и размер
+страницы списка. Ссылки пагинации сохраняют фильтры и сортировку.

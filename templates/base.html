@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Плановые работы{% endblock %}</title>
+  <title>{% block title %}{{ page_title|default:"Плановые работы" }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'service.css' %}">
   <script src="{% static 'service.js' %}" defer></script>
 </head>

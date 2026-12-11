@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -24,6 +25,11 @@ class Work(models.Model):
 
     objects = WorkQuerySet.as_manager()
 
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        related_name="planned_works", verbose_name="владелец",
+        null=True, blank=True,
+    )
     name = models.CharField("название", max_length=200)
     date = models.DateField("дата выполнения", db_index=True)
     duration = models.PositiveIntegerField("продолжительность, ч")
