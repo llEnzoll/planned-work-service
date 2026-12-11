@@ -1,7 +1,9 @@
+from datetime import timedelta
+
 from django.core.management import call_command
 from django.urls import reverse
 
-from catalogue.models import Work
+from catalogue.models import Approval, Work
 from db.database import SOURCE, connect
 from db.import_json import import_json
 
@@ -117,3 +119,28 @@ def test_primary_pages_use_generic_views():
     )
     for path, base in cases:
         assert issubclass(resolve(path).func.view_class, base)
+
+
+def test_dates_status_approval_and_single_field_sort(
+    authenticated_client, work, owner,
+):
+    Approval.objects.create(work=work, approved=True)
+    latest = Work.objects.create(
+        owner=owner, name="Мониторинг", date=work.date, duration=1,
+    )
+    Work.objects.create(
+        owner=owner, name="Другой день", date=work.date + timedelta(days=1),
+        duration=2,
+    )
+    Work.objects.create(
+        owner=owner, name="Выполняется", date=work.date, duration=2,
+        status=Work.Status.IN_PROGRESS,
+    )
+    filters = {"date": work.date, "status": Work.Status.PLANNED, "sort": "new"}
+    url = reverse("works:list")
+    response = authenticated_client.get(url, filters)
+    assert list(response.context["works"]) == [latest, work]
+    response = authenticated_client.get(url, {**filters, "approved": "yes"})
+    assert list(response.context["works"]) == [work]
+    response = authenticated_client.get(url, {**filters, "approved": "no"})
+    assert list(response.context["works"]) == [latest]
