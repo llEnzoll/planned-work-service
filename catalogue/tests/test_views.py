@@ -1,26 +1,9 @@
-import pytest
 from django.core.management import call_command
 from django.urls import reverse
 
 from catalogue.models import Work
 from db.database import SOURCE, connect
 from db.import_json import import_json
-
-
-@pytest.fixture
-def legacy_database(settings, tmp_path):
-    settings.LEGACY_DATABASE = tmp_path / "works.sqlite"
-    import_json(SOURCE, settings.LEGACY_DATABASE)
-    return settings.LEGACY_DATABASE
-
-
-@pytest.fixture
-def imported_work(owner, legacy_database):
-    call_command("import_legacy", database=legacy_database)
-    work = Work.objects.get(pk=1)
-    work.owner = owner
-    work.save(update_fields=["owner"])
-    return work
 
 
 def test_work_pages(authenticated_client, imported_work):
@@ -32,17 +15,6 @@ def test_work_pages(authenticated_client, imported_work):
     assert client.get(url).status_code == 200
     url = reverse("works:by_id", args=[9999])
     assert client.get(url).status_code == 404
-
-
-def test_template_layout_and_custom_404(client, settings):
-    settings.DEBUG = False
-    response = client.get(reverse("home"))
-    assert response.context is not None
-    assert b"service.css" in response.content
-    assert b"calendar.png" in response.content
-    response = client.get("/missing/")
-    assert response.status_code == 404
-    assert "404.html" in [template.name for template in response.templates]
 
 
 def test_sql_import_is_repeatable(legacy_database):

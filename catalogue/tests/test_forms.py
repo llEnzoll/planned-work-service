@@ -54,3 +54,28 @@ def test_forms_reject_invalid_values_and_enforce_csrf(authenticated_client):
     assert Client(enforce_csrf_checks=True).post(create).status_code == 403
     assert client.get(reverse("works:edit", args=[999])).status_code == 404
     assert client.post(reverse("works:cancel", args=[999])).status_code == 404
+
+
+def test_work_form_rejects_non_positive_duration(owner, work):
+    from catalogue.forms import WorkForm
+
+    form = WorkForm(
+        {"name": "Мониторинг", "date": work.date, "duration": 0},
+        owner=owner,
+    )
+    assert not form.is_valid()
+    assert "duration" in form.errors
+
+
+def test_edit_form_rejects_conflict_with_another_work(owner, work):
+    from catalogue.forms import WorkForm
+
+    another = Work.objects.create(
+        owner=owner, name="Замена диска", date=work.date, duration=2,
+    )
+    form = WorkForm(
+        {"name": work.name, "date": work.date, "duration": 2},
+        instance=another, owner=owner,
+    )
+    assert not form.is_valid()
+    assert form.non_field_errors()
