@@ -1,0 +1,26 @@
+.service-nav {
+  align-items: center;
+  background: #153f39;
+  color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  font: 1rem/1.55 system-ui, sans-serif;
+  gap: .6rem 1.25rem;
+  padding: 1rem max(1rem, calc((100% - 58rem) / 2));
+}
+.service-nav a:link,
+.service-nav a:visited,
+.service-nav a:hover,
+.service-nav button {
+  color: inherit;
+  text-decoration: underline;
+}
+.service-nav a[aria-current] { text-decoration-thickness: .16em; }
+.service-nav form { margin: 0; }
+.service-nav button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}

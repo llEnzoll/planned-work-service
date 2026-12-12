@@ -1,8 +1,10 @@
 from datetime import date
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Func, Q, Sum
 from django.http import HttpRequest, HttpResponse
@@ -11,7 +13,9 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from config.mixins import DataMixin
 
-from .forms import SORT_OPTIONS, WorkFilterForm, WorkForm
+from .forms import (
+    SORT_OPTIONS, WorkApprovalForm, WorkFilterForm, WorkForm, WorkStatusForm,
+)
 from .models import Approval, Work
 
 STATUSES = dict(Work.Status.choices)
@@ -108,8 +112,53 @@ class WorkDetailView(OwnedWorkMixin, DataMixin, DetailView):
     def get_page_title(self):
         return self.object.name
 
+    def get_management_forms(self, action=None):
+        user = self.request.user
+        if not user.is_staff:
+            return {}
+
+        data = self.request.POST if action else None
+        forms = {}
+        if user.has_perm("catalogue.change_work"):
+            forms["status"] = WorkStatusForm(
+                data if action == "status" else None,
+                instance=self.object, prefix="status",
+            )
+
+        approval = getattr(self.object, "approval", None)
+        permission = "change_approval" if approval else "add_approval"
+        if user.has_perm(f"catalogue.{permission}"):
+            forms["approval"] = WorkApprovalForm(
+                data if action == "approval" else None,
+                instance=approval or Approval(work=self.object),
+                prefix="approval",
+            )
+        return forms
+
+    def get_context_data(self, **kwargs):
+        if "management_forms" not in kwargs:
+            kwargs["management_forms"] = self.get_management_forms()
+        return super().get_context_data(**kwargs)
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        action = request.POST.get("action")
+        forms = self.get_management_forms(action)
+        if action not in forms:
+            raise PermissionDenied
+        form = forms[action]
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Изменения сохранены.")
+            return redirect(self.object)
+        return self.render_to_response(
+            self.get_context_data(management_forms=forms),
+        )
+
 
 class ApprovalDetailView(WorkDetailView):
+    http_method_names = ["get", "head", "options"]
     template_name = "catalogue/approval.html"
     page_title = "Согласование"
 

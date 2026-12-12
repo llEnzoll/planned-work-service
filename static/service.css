@@ -1,8 +1,5 @@
 :root { font: 16px/1.55 system-ui, sans-serif; color: #172e2b; background: #edf4f1; }
 body { margin: 0; }
-nav { background: #153f39; color: #fff; padding: 1rem max(1rem, calc((100% - 58rem) / 2)); display: flex; gap: 1.25rem; flex-wrap: wrap; }
-nav a { color: inherit; }
-nav a[aria-current] { text-decoration-thickness: .16em; }
 main { max-width: 58rem; margin: 2rem auto; padding: 0 1rem 2rem; }
 a { color: #175a4f; }
 h1 { line-height: 1.2; overflow-wrap: anywhere; }
@@ -23,7 +20,5 @@ th, td { padding: .5rem .75rem; text-align: left; border-bottom: 1px solid #aebf
 .work-form p { margin: .25rem 0 0; color: #435b56; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .errorlist { margin: .25rem 0; padding-left: 1.25rem; color: #952a21; }
-nav { align-items: center; }
-nav form { margin: 0; }
-nav button { background: transparent; padding: 0; text-decoration: underline; }
 .work-form .helptext { display: block; color: #435b56; }
+.management-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; align-items: start; }

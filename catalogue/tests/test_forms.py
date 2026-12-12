@@ -14,7 +14,8 @@ def test_work_form_create_edit_cancel_and_reuse_date(authenticated_client):
     create = reverse("works:create")
     today = localdate()
     data = {"name": "Проверка сервера", "date": today, "duration": 3}
-    assert client.get(create).status_code == 200
+    form = client.get(create).context["form"]
+    assert form.fields["date"].widget.attrs["min"] == today.isoformat()
     invalid = client.post(create, {**data, "date": today - timedelta(days=1)})
     assert "date" in invalid.context["form"].errors
     response = client.post(create, data)

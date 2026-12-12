@@ -3,6 +3,12 @@
   <h1>{{ page_title }}</h1>
   {% if request.resolver_match.url_name == "profile" %}
     <p>Логин: <strong>{{ user.username }}</strong></p>
+    {% if user.is_staff %}
+      <p>Роль <strong>Администратор</strong></p>
+      <p><a href="{% url 'admin:index' %}">Открыть управление</a></p>
+    {% else %}
+      <p>Роль <strong>Обычный пользователь</strong></p>
+    {% endif %}
   {% endif %}
   {% if validlink == False %}
     <p>Ссылка для сброса пароля истекла или уже использована.</p>

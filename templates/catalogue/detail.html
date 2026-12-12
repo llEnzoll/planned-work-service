@@ -7,6 +7,29 @@
     <dt>Статус</dt><dd>{{ work.get_status_display }}</dd>
   </dl>
   <a href="{% url 'works:approval' work.id %}">Согласование</a>
+  {% if management_forms %}
+    <section aria-labelledby="manage-work-title">
+      <h2 id="manage-work-title">Управление работой</h2>
+      <div class="management-forms">
+        {% if management_forms.status %}
+          <form method="post" class="work-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="status">
+            {{ management_forms.status }}
+            <div><button>Сохранить статус</button></div>
+          </form>
+        {% endif %}
+        {% if management_forms.approval %}
+          <form method="post" class="work-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approval">
+            {{ management_forms.approval }}
+            <div><button>Сохранить согласование</button></div>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
   {% if work.is_active %}
     <p class="actions">
       <a href="{% url 'works:edit' work.pk %}">Редактировать</a>

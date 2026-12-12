@@ -2,7 +2,7 @@ from django import forms
 from django.db.models import Func
 from django.utils.timezone import localdate
 
-from .models import Work
+from .models import Approval, Work
 
 
 SORT_OPTIONS = {
@@ -56,23 +56,16 @@ class WorkForm(forms.ModelForm):
     def __init__(self, *args, owner, **kwargs):
         super().__init__(*args, **kwargs)
         self.owner = owner
-
-    def clean_date(self):
-        day = self.cleaned_data["date"]
-        if day < localdate():
-            raise forms.ValidationError("Дата выполнения уже прошла.")
-        return day
+        today = localdate()
+        if not self.instance.date or self.instance.date >= today:
+            self.fields["date"].widget.attrs["min"] = today.isoformat()
 
     def clean(self):
         data = super().clean()
         name = data.get("name")
         day = data.get("date")
         if name and day:
-            clashes = Work.objects.active().for_date(day).filter(
-                owner=self.owner,
-            ).alias(
-                folded_name=Func("name", function="CASEFOLD"),
-            ).filter(folded_name=name.casefold())
+            clashes = active_work_conflicts(self.owner, day, name)
             if self.instance.pk:
                 clashes = clashes.exclude(pk=self.instance.pk)
             if clashes.exists():
@@ -81,3 +74,33 @@ class WorkForm(forms.ModelForm):
                     "с таким названием.",
                 )
         return data
+
+
+def active_work_conflicts(owner, day, name):
+    return Work.objects.active().for_date(day).filter(owner=owner).alias(
+        folded_name=Func("name", function="CASEFOLD"),
+    ).filter(folded_name=name.casefold())
+
+
+class WorkStatusForm(forms.ModelForm):
+    class Meta:
+        model = Work
+        fields = ["status"]
+
+    def clean_status(self):
+        status = self.cleaned_data["status"]
+        if status in Work.active_statuses() and not self.instance.is_active:
+            work = self.instance
+            conflicts = active_work_conflicts(work.owner, work.date, work.name)
+            if conflicts.exists():
+                raise forms.ValidationError(
+                    "На эту дату уже есть активная работа с таким названием.",
+                )
+        return status
+
+
+class WorkApprovalForm(forms.ModelForm):
+    class Meta:
+        model = Approval
+        fields = ["approved", "comment"]
+        widgets = {"comment": forms.Textarea(attrs={"rows": 3})}

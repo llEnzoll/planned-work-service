@@ -4,6 +4,11 @@
   {% if not is_history %}
     <p><a class="button" href="{% url 'works:create' %}">Создать работу</a></p>
   {% endif %}
+  {% if user.is_staff %}
+    {% if perms.catalogue.view_work or perms.catalogue.change_work %}
+      <p><a href="{% url 'admin:catalogue_work_changelist' %}">Управлять всеми работами</a></p>
+    {% endif %}
+  {% endif %}
   {% include "catalogue/filters.html" %}
   <ul class="works">
     {% for work in works %}

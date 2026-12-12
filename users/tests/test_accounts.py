@@ -109,3 +109,16 @@ def test_custom_user_appears_in_admin(admin_client):
     url = reverse("admin:users_user_add")
     form = admin_client.get(url).context["adminform"].form
     assert "display_name" in form.fields
+
+
+def test_profile_displays_role_and_admin_link(client, account, admin_client):
+    profile = reverse("users:profile")
+    url = reverse("admin:index")
+    client.force_login(account)
+    ordinary = client.get(profile).content.decode()
+    administrator = admin_client.get(profile).content.decode()
+
+    assert "<strong>Обычный пользователь</strong>" in ordinary
+    assert f'href="{url}"' not in ordinary
+    assert "<strong>Администратор</strong>" in administrator
+    assert f'href="{url}"' in administrator

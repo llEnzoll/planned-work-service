@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'navigation.css' %}">
+  <link rel="stylesheet" href="{% static 'management.css' %}">
+{% endblock %}
+
+{% block header %}
+  {% if has_permission %}
+    <header>
+      {% include "includes/navigation.html" with show_theme_toggle=True %}
+    </header>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}

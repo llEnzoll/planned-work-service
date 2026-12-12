@@ -4,6 +4,10 @@ from django.urls import include, path
 
 from homepage import views
 
+admin.site.site_header = "Сервис плановых работ"
+admin.site.site_title = "Управление сервисом"
+admin.site.index_title = "Управление"
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.HomeView.as_view(), name="home"),

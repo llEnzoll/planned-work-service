@@ -1,9 +1,11 @@
 from uuid import uuid4
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils.timezone import localdate
 
 
 class WorkQuerySet(models.QuerySet):
@@ -67,6 +69,20 @@ class Work(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.date is None or self.date >= localdate():
+            return
+
+        keeps_existing_date = (
+            not self._state.adding
+            and type(self).objects.using(self._state.db).filter(
+                pk=self.pk, date=self.date,
+            ).exists()
+        )
+        if not keeps_existing_date:
+            raise ValidationError({"date": "Дата выполнения уже прошла."})
 
     def save(self, *args, **kwargs):
         if not self.slug:

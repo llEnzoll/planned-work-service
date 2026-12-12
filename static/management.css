@@ -1,0 +1,22 @@
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --primary: #2f6d63;
+  --secondary: #175a4f;
+  --accent: #d7eee7;
+  --header-bg: #153f39;
+  --breadcrumbs-bg: #175a4f;
+  --button-hover-bg: #153f39;
+  --default-button-bg: #153f39;
+}
+html[data-theme="light"],
+html[data-theme="auto"] {
+  --link-fg: #175a4f;
+  --link-hover-color: #153f39;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --link-fg: #a7dfd1;
+    --link-hover-color: #e3f7f2;
+  }
+}
