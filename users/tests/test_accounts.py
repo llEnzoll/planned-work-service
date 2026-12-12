@@ -4,6 +4,8 @@ import pytest
 from django.core.management import call_command
 from django.urls import reverse
 
+from users.forms import RegisterForm
+
 
 PASSWORD = "Sample-Coursework-04!"
 NEW_PASSWORD = "Another-Sample-42!"
@@ -18,7 +20,7 @@ def account(db, django_user_model):
 
 
 @pytest.mark.django_db
-def test_registration_and_login(client, django_user_model):
+def test_registration_and_login(client, django_user_model, admin_client):
     url = reverse("users:register")
     data = {
         "username": "registered",
@@ -27,6 +29,9 @@ def test_registration_and_login(client, django_user_model):
         "password1": PASSWORD,
         "password2": PASSWORD,
     }
+    registration = client.get(url)
+    assert registration.status_code == 200
+    assert isinstance(registration.context["form"], RegisterForm)
     invalid = client.post(url, {**data, "email": "invalid"})
     assert "email" in invalid.context["form"].errors
     response = client.post(url, data)
@@ -35,11 +40,44 @@ def test_registration_and_login(client, django_user_model):
     user = django_user_model.objects.get(username="registered")
     assert user.display_name == data["display_name"]
     assert user.password != PASSWORD and user.check_password(PASSWORD)
+    admin_list = admin_client.get(reverse("admin:users_user_changelist"), {
+        "q": user.username,
+    })
+    assert user in admin_list.context["cl"].result_list
     login = client.post(reverse("users:login"), {
         "username": user.username, "password": PASSWORD,
     })
     assert login.url == reverse("works:list")
     assert client.get(login.url).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("use_existing_username", "password1", "password2", "field", "code"),
+    [
+        (True, PASSWORD, PASSWORD, "username", "unique"),
+        (False, PASSWORD, NEW_PASSWORD, "password2", "password_mismatch"),
+        (False, "password", "password", "password2", "password_too_common"),
+    ],
+    ids=["duplicate-username", "password-mismatch", "common-password"],
+)
+def test_registration_rejects_invalid_credentials(
+    client, account, django_user_model, use_existing_username,
+    password1, password2, field, code,
+):
+    username = account.username if use_existing_username else "new-planner"
+    response = client.post(reverse("users:register"), {
+        "username": username,
+        "display_name": "Новый сотрудник",
+        "email": "new@example.com",
+        "password1": password1,
+        "password2": password2,
+    })
+
+    assert response.status_code == 200
+    errors = response.context["form"].errors.as_data()
+    assert code in {error.code for error in errors[field]}
+    created = django_user_model.objects.filter(email="new@example.com")
+    assert not created.exists()
 
 
 def test_profile_preserves_username_and_logout_requires_post(client, account):

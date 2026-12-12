@@ -2,7 +2,7 @@ import pytest
 from django.core.management import call_command
 from django.utils.timezone import localdate
 
-from catalogue.models import Work
+from catalogue.models import Approval, Work
 from db.database import SOURCE
 from db.import_json import import_json
 
@@ -28,3 +28,8 @@ def work(owner):
     return Work.objects.create(
         owner=owner, name="Обновление сервера", date=localdate(), duration=3,
     )
+
+
+@pytest.fixture
+def approval(work):
+    return Approval.objects.create(work=work, approved=True)

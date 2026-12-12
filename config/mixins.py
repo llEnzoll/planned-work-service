@@ -1,6 +1,5 @@
 class DataMixin:
     page_title = None
-    paginate_by = 5
 
     def get_page_title(self):
         return self.page_title

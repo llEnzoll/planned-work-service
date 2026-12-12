@@ -7,7 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Func, Q, Sum
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
@@ -41,6 +41,7 @@ class OwnedWorkMixin(LoginRequiredMixin):
 class WorkListView(OwnedWorkMixin, DataMixin, ListView):
     template_name = "catalogue/list.html"
     context_object_name = "works"
+    paginate_by = 5
     page_title = "Активные работы"
     is_history = False
 
@@ -98,9 +99,9 @@ class WorkListView(OwnedWorkMixin, DataMixin, ListView):
         context["list_url_name"] = (
             "works:history" if self.is_history else "works:list"
         )
-        context["query_params"] = urlencode({
+        context["query_params"] = QueryDict(urlencode({
             key: value for key, value in self.filters.items() if value
-        })
+        }))
         return context
 
 

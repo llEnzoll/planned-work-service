@@ -1,9 +1,15 @@
+import re
 from datetime import timedelta
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
 
 from django.core.management import call_command
 from django.urls import reverse
 
-from catalogue.models import Approval, Work
+from catalogue.models import Work
+from catalogue.views import WorkListView
 from db.database import SOURCE, connect
 from db.import_json import import_json
 
@@ -45,9 +51,11 @@ def test_orm_import_preserves_approval(imported_work, legacy_database):
     assert imported_work.approval.approved
 
 
+@pytest.mark.parametrize("page_size", [5, 2])
 def test_filter_and_pagination_preserve_search(
-    authenticated_client, imported_work,
+    authenticated_client, imported_work, monkeypatch, page_size,
 ):
+    monkeypatch.setattr(WorkListView, "paginate_by", page_size)
     client = authenticated_client
     for number in range(6):
         Work.objects.create(
@@ -57,14 +65,26 @@ def test_filter_and_pagination_preserve_search(
         )
     filters = {
         "q": "планов", "status": Work.Status.PLANNED, "sort": "duration",
+        "date": imported_work.date.isoformat(),
     }
     response = client.get(reverse("works:list"), filters)
-    assert list(response.context["page_obj"])[0].duration == 6
+    assert len(response.context["works"]) == page_size
+    assert response.context["works"][0].duration == 6
     assert response.context["page_obj"].paginator.count == 7
-    assert b"sort=duration&amp;page=2" in response.content
-    assert len(client.get(
-        reverse("works:list"), {**filters, "page": 2},
-    ).context["page_obj"]) == 2
+    next_link = re.search(
+        r'href="([^"]+)">Далее</a>', response.content.decode(),
+    )
+    assert next_link
+    href = unescape(next_link[1])
+    assert parse_qs(urlsplit(href).query) == {
+        key: [value] for key, value in {**filters, "page": "2"}.items()
+    }
+    next_page = client.get(reverse("works:list") + href)
+    assert next_page.context["page_obj"].number == 2
+    assert len(next_page.context["works"]) == 2
+    assert all(
+        work.date == imported_work.date for work in next_page.context["works"]
+    )
 
 
 def test_slug_and_legacy_link(authenticated_client, imported_work):
@@ -122,9 +142,8 @@ def test_primary_pages_use_generic_views():
 
 
 def test_dates_status_approval_and_single_field_sort(
-    authenticated_client, work, owner,
+    authenticated_client, work, owner, approval,
 ):
-    Approval.objects.create(work=work, approved=True)
     latest = Work.objects.create(
         owner=owner, name="Мониторинг", date=work.date, duration=1,
     )
